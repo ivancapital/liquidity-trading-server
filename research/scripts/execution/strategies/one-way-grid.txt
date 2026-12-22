@@ -1,0 +1,212 @@
+// One way grid with limit orders.
+//
+// Entry limit orders stand on grid lines between start_price and end_price, grid_gap apart. When an entry is
+// filled, a limit order that takes tp_value of profit is placed for it; when that is filled the line is free
+// again and gets a new entry order. The whole grid is closed and the script stops when the price reaches
+// tp_price or sl_price.
+//
+// The direction follows from the prices: end_price below start_price is a sell grid (sell limits from
+// start_price down to end_price, as the price falls under them), end_price above start_price is a buy grid.
+// An entry order is only placed on a line the price has passed, so it waits for the price to come back to it.
+//
+// Every line is tracked on its own (free, entry order open, position with exit order open), so it does not
+// matter in which order or how many at a time the orders are filled.
+
+// input parameters
+symbol = current_symbol()
+start_price = 65400           // sell: resistance price, buy: support price. The first grid line
+end_price = 64600             // sell: support price, buy: resistance price. The last grid line
+tp_price = 64300              // closes everything and stops. Sell: at or below end_price, buy: at or above it
+sl_price = 65600              // closes everything and stops. Sell: at or above start_price, buy: at or below it
+grid_gap = 50                 // price gap between grid lines
+tp_value = 75                 // profit taken per position, in price
+trade_quantity = 0.1          // quantity of one position
+initial_quantity = 0          // quantity of a position that is already open and is not part of the grid
+entry_enabled = 1             // 0: wait until the price reaches entry_enable_price
+entry_enable_price = 0        // sell: the grid starts when the price is at or below it, buy: at or above it
+trailing_start_offset = 0     // 0 = no trailing. Otherwise: when the price has moved this far past start_price ...
+trailing_offset = 0.1         // ... start_price and sl_price follow it by this much and the open entries are renewed
+
+confirm_runs = 2              // an order that was never seen among the open orders counts as filled after this many runs
+validation_runs = 5           // close everything when position and grid disagree for this many runs in a row
+
+function init
+  is_buy = end_price > start_price
+  order_side = is_buy ? "buy" : "sell"
+  close_order_side = is_buy ? "sell" : "buy"
+  trailing_price = is_buy ? start_price + trailing_start_offset : start_price - trailing_start_offset
+  closed_count = 0
+  mismatch_runs = 0
+
+  if (grid_gap <= 0 || tp_value <= 0 || trade_quantity <= 0 || start_price == end_price)
+    add_log("invalid grid: grid_gap, tp_value and trade_quantity must be above 0 and start_price must differ from end_price")
+    enable_script(false)
+    return
+  end
+  if (is_buy && (tp_price < end_price || sl_price > start_price) || !is_buy && (tp_price > end_price || sl_price < start_price))
+    add_log("invalid tp price or sl price", "start price =", start_price, "end price =", end_price, "tp price =", tp_price, "sl price =", sl_price)
+    enable_script(false)
+    return
+  end
+
+  // lines 0 .. line_count - 1, from start_price to end_price
+  line_count = Math.floor(Math.abs(start_price - end_price) / grid_gap + 0.000001) + 1
+  var i = 0
+  while (i < line_count)
+    line_state[i] = 0         // 0 free, 1 entry order open, 2 position with exit order open
+    line_entry[i] = 0         // price of the entry order
+    line_exit[i] = 0          // price of the exit order
+    line_seen[i] = 0          // 1 once the order of the line was seen among the open orders
+    line_missing[i] = 0       // runs in a row the order was not among the open orders
+    i = i + 1
+  end
+
+  var max_quantity = round_price(line_count * trade_quantity)
+  var max_sl = (line_count * (line_count - 1) / 2 * grid_gap + line_count * Math.abs(start_price - sl_price)) * trade_quantity
+  add_log("grid strategy started. order side =", order_side, "start price =", start_price, "end price =", end_price, "tp price =", tp_price, "sl price =", sl_price)
+  add_log("lines =", line_count, "max quantity =", max_quantity, "max sl =", max_sl)
+end function
+
+function round_price(value)
+  return Math.round(value * 1000000) / 1000000
+end function
+
+// price of grid line i
+function line_price(i)
+  return round_price(is_buy ? start_price + i * grid_gap : start_price - i * grid_gap)
+end function
+
+// size of the open orders of a side at a price
+function open_order_size(side, price)
+  return open_order_info(symbol, "originalSize", side, price, "", -1, false)
+end function
+
+// quantity of the grid's own position
+function grid_quantity()
+  return position_info(symbol, "size", order_side, false) - initial_quantity
+end function
+
+// Is the order of line i no longer open? An order that was seen open and is gone was filled. One that was
+// never seen (it was filled at once, or the exchange has not listed it yet) counts as filled after confirm_runs.
+function order_gone(i, side, price)
+  if (open_order_size(side, price) > 0)
+    line_seen[i] = 1
+    line_missing[i] = 0
+    return false
+  end
+  line_missing[i] = line_missing[i] + 1
+  return line_seen[i] == 1 || line_missing[i] >= confirm_runs
+end function
+
+function set_line(i, state)
+  line_state[i] = state
+  line_seen[i] = 0
+  line_missing[i] = 0
+end function
+
+// cancels every open order, closes the grid's position and stops the script
+function close_all(message)
+  cancel_order(symbol)
+
+  var quantity = grid_quantity()
+  if (quantity > 0)
+    close_positions(symbol, order_side, quantity)
+  end
+
+  add_log(message, "lines closed with profit =", closed_count)
+  add_log("stopping script...")
+  enable_script(false)
+end function
+
+function main
+  var price = current_price(symbol)
+
+  // wait for entry_enable_price
+  if (entry_enabled == 0)
+    if (is_buy && price >= entry_enable_price || !is_buy && price <= entry_enable_price)
+      entry_enabled = 1
+      add_log("reached entry enable price. price =", price, "entry_enable_price =", entry_enable_price)
+    else
+      return
+    end
+  end
+
+  // final tp / sl
+  if (is_buy && (price >= tp_price || price <= sl_price) || !is_buy && (price <= tp_price || price >= sl_price))
+    add_log("price reached tp/sl price. price =", price)
+    close_all("all positions are closed.")
+    return
+  end
+
+  // trailing: start_price and sl_price follow the price, the open entry orders are renewed on the new lines
+  if (trailing_start_offset > 0 && (is_buy && price >= trailing_price || !is_buy && price <= trailing_price))
+    var sl_distance = Math.abs(start_price - sl_price)
+    start_price = is_buy ? start_price + trailing_offset : start_price - trailing_offset
+    sl_price = is_buy ? start_price - sl_distance : start_price + sl_distance
+    trailing_price = is_buy ? start_price + trailing_start_offset : start_price - trailing_start_offset
+    add_log("trailing. price =", price, "updated start price =", start_price, "updated sl price =", sl_price, "updated trailing price =", trailing_price)
+
+    cancel_order(symbol, order_side)
+    var t = 0
+    while (t < line_count)
+      if (line_state[t] == 1)
+        set_line(t, 0)
+      end
+      t = t + 1
+    end
+  end
+
+  var open_lines = 0
+  var i = 0
+  while (i < line_count)
+    // entry filled: place its exit order
+    if (line_state[i] == 1 && order_gone(i, order_side, line_entry[i]))
+      line_exit[i] = round_price(is_buy ? line_entry[i] + tp_value : line_entry[i] - tp_value)
+      if (is_buy ? price >= line_exit[i] : price <= line_exit[i])
+        // the price is already past the exit: take the profit at the market, the line is free again
+        close_positions(symbol, order_side, trade_quantity)
+        set_line(i, 0)
+        closed_count = closed_count + 1
+        add_log("entry filled and closed at the market. line =", i, "entry price =", line_entry[i], "price =", price, "lines closed with profit =", closed_count)
+      else
+        execute_order(symbol, close_order_side, limit, line_exit[i], trade_quantity)
+        set_line(i, 2)
+        add_log("entry filled. line =", i, "entry price =", line_entry[i], "exit limit order at", line_exit[i], "price =", price)
+      end
+    else if (line_state[i] == 2 && order_gone(i, close_order_side, line_exit[i]))
+      // exit filled: the line is free again
+      set_line(i, 0)
+      closed_count = closed_count + 1
+      add_log("exit filled. line =", i, "entry price =", line_entry[i], "exit price =", line_exit[i], "lines closed with profit =", closed_count)
+    end
+
+    // a free line the price has passed gets an entry order (the line is still inside the grid after trailing)
+    if (line_state[i] == 0)
+      var entry = line_price(i)
+      var inside = is_buy ? entry <= end_price : entry >= end_price
+      if (inside && (is_buy ? entry < price : entry > price))
+        line_entry[i] = entry
+        execute_order(symbol, order_side, limit, entry, trade_quantity)
+        set_line(i, 1)
+        add_log("entry limit order. line =", i, "entry price =", entry, "price =", price)
+      end
+    end
+
+    if (line_state[i] == 2)
+      open_lines = open_lines + 1
+    end
+    i = i + 1
+  end
+
+  // validation: the position must be what the lines with an exit order hold
+  var difference = Math.abs(grid_quantity() - open_lines * trade_quantity)
+  if (difference >= trade_quantity * 0.99)
+    mismatch_runs = mismatch_runs + 1
+    if (mismatch_runs >= validation_runs)
+      add_log("validation check failure! price =", price, "grid position =", grid_quantity(), "lines with a position =", open_lines)
+      close_all("validation check failed. all positions are closed.")
+    end
+  else
+    mismatch_runs = 0
+  end
+end function

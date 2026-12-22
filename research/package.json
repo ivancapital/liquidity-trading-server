@@ -1,0 +1,36 @@
+{
+  "name": "liquidity-trading-research",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Heatmap history viewer and execution script backtester for liquidity-trading-server (separate process)",
+  "type": "module",
+  "scripts": {
+    "dev:server": "tsx watch server/src/index.ts",
+    "dev:client": "vite client",
+    "build": "vite build client",
+    "start": "tsx server/src/index.ts",
+    "convert-info": "tsx server/src/tools/convertInfo.ts",
+    "script-performance": "tsx server/src/tools/scriptPerformance.ts",
+    "import-scripts": "tsx server/src/tools/importScripts.ts",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p client/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "echarts": "^6.1.0",
+    "express": "^5.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node"
+  }
+}

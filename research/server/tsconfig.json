@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    // the script interpreter is imported from ../source, which is written with these two checks off
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    // the server runs from source with tsx; tsc only checks types
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "../shared/**/*.ts"]
+}
