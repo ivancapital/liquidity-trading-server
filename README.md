@@ -2,6 +2,12 @@
 
 Heatmap history viewer and execution script backtester for liquidity-trading-server.
 
+![Chart page: 24 hours of BTCUSDT candles over the liquidation heatmap](images/1.png)
+
+![BackTest page: script editor, settings, result summary, equity curve and trade list](images/2.png)
+
+![Scripts page: example execution scripts as cards with their backtest results](images/3.png)
+
 The viewer and the backtester read a local history of Coinglass snapshots. This project does not record it: the
 files under `QUOTES_DIR` are written by a separate process.
 
@@ -94,8 +100,6 @@ The site ("Liquidity Trade Research") has a menu with three pages:
 | `/backtest` | BackTest: script tabs, settings and results. Clicking a trade or a log line opens it on the Chart page |
 | `/scripts`, `/scripts/discovery` | Scripts: the example execution scripts (first tab) and discovery scripts as cards |
 
-![Scripts page: example execution scripts as cards with their backtest results](images/3.png)
-
 The Scripts page reads `scripts/`, one sub-folder per category:
 
 - `scripts/execution/strategies/*.txt` are the execution scripts. Their cards show the latest backtest from
@@ -125,8 +129,6 @@ without one is described by its applied symbols and check interval.
 
 ## Heatmap history
 
-![Chart page: 24 hours of BTCUSDT candles over the liquidation heatmap](images/1.png)
-
 A period (24 hours to 1 month) ending at the selected snapshot, with candles, cumulative net long / short,
 playback and keyboard navigation.
 
@@ -147,8 +149,6 @@ file (30 bars, 150 bars, ...), so the length is read from each snapshot and noth
 - **As of each bar**: one column per bar, taken from the snapshot saved at that bar.
 
 ## Backtest
-
-![BackTest page: script editor, settings, result summary, equity curve and trade list](images/2.png)
 
 Paste an execution script, the same text the trading server runs, choose the period and account settings,
 and run it. The script is interpreted by the trading server's own parser and interpreter
