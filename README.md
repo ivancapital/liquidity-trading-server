@@ -1,4 +1,4 @@
-# liquidity-trading-research
+# liquidity-trading-server and liquidity-trading-research
 
 Heatmap history viewer and execution script backtester for liquidity-trading-server.
 
