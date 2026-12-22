@@ -5,7 +5,7 @@ Heatmap history viewer and execution script backtester for liquidity-trading-ser
 The viewer and the backtester read a local history of Coinglass snapshots. This project does not record it: the
 files under `QUOTES_DIR` are written by a separate process.
 
-The viewer runs as its own process, separate from the trading server in `../source`. The trading server runs every
+The viewer runs as its own process, separate from the trading server in `server`. The trading server runs every
 live script on one event loop and exits on an uncaught exception, so the heavy work here (parsing snapshot
 files, replaying scripts) must not share that process.
 
@@ -30,11 +30,11 @@ For development, run `npm run dev:server` (the server with reload) and, in a sec
 Vite is built with Rollup's WebAssembly build (`overrides` in `package.json`), so the page also builds on CPUs
 that the native Rollup binary rejects.
 
-The backtester imports the script interpreter from `../source`, so its dependencies must be installed too. Without
+The backtester imports the script interpreter from `server`, so its dependencies must be installed too. Without
 them the server stops at startup with "Cannot find module 'crypto-js'":
 
 ```
-cd ../source
+cd ../server
 npm ci
 ```
 
@@ -58,7 +58,7 @@ per-day columns and order books is created inside it. New lines and new day file
 restart.
 
 File names carry the UTC date of the bar. A snapshot line is `time|<payload>|timeframe`, and two payload formats
-may share a file (`server/src/data/infoFormat.ts` decodes both into the same structure):
+may share a file (`research/server/src/data/infoFormat.ts` decodes both into the same structure):
 
 - **Format 1** (liquidity-quote-server, until 2026-11): plain JSON, about 10 MB per day.
 - **Format 2** (newer saver): the payload starts with `z` and holds base64(deflate(compact JSON)), under 1 MB per
@@ -146,8 +146,8 @@ file (30 bars, 150 bars, ...), so the length is read from each snapshot and noth
 
 Paste an execution script, the same text the trading server runs, choose the period and account settings,
 and run it. The script is interpreted by the trading server's own parser and interpreter
-(`source/scripts/language.ts`); only the functions and commands are replaced by versions that read the
-local history and a simulated account (`server/src/backtest/functions.ts`).
+(`server/scripts/language.ts`); only the functions and commands are replaced by versions that read the
+local history and a simulated account (`research/server/src/backtest/functions.ts`).
 
 Rules of the simulation:
 
@@ -171,7 +171,7 @@ Rules of the simulation:
   the bar are never used. An index that reaches before the local history stops the run. Values are in
   USD, as live.
 - **Live data source.** The trading server reads the liquidation heatmap (model 1), order book and net positions
-  from the official Coinglass API (`COINGLASS_API_KEY` in `source/.env`; the heatmap needs the Professional plan).
+  from the official Coinglass API (`COINGLASS_API_KEY` in `server/.env`; the heatmap needs the Professional plan).
   The local history was recorded from the Coinglass website instead. The volumes of the two have not been compared,
   so check volume thresholds tuned in a backtest before using them live.
 - **Orders.** Market orders fill at the bar close with slippage. Limit orders rest and fill at their price
@@ -186,6 +186,6 @@ Rules of the simulation:
 A backtest runs in a worker thread, so the viewer stays usable while it runs. One backtest runs at a time;
 starting another cancels the one in progress.
 
-When a function or command is added to the live tables in `source/scripts/discover.ts` or
-`source/scripts/execute.ts`, add it to `server/src/backtest/functions.ts` too. Until then a script that uses
+When a function or command is added to the live tables in `server/scripts/discover.ts` or
+`server/scripts/execute.ts`, add it to `research/server/src/backtest/functions.ts` too. Until then a script that uses
 it stops with "unknown function".

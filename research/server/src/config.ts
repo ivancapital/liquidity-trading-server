@@ -14,8 +14,6 @@ if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const config = {
   researchRoot,
-  /** Trading server sources; the script interpreter is imported from here. */
-  sourceDir: path.join(repoRoot, 'source'),
   /**
    * Folder holding `YYYY-MM/<exchange>_<symbol>_<timeframe>_<date>[-info].csv`. Read in place by the viewer and
    * the backtester. Defaults to the quotes folder of a liquidity-trading-research checkout

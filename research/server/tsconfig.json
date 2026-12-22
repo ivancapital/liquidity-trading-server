@@ -6,7 +6,7 @@
     "lib": ["ES2022"],
     "types": ["node"],
     "strict": true,
-    // the script interpreter is imported from ../source, which is written with these two checks off
+    // the script interpreter is imported from ../../server (the trading server), which is written with these two checks off
     "noImplicitAny": false,
     "strictNullChecks": false,
     "esModuleInterop": true,

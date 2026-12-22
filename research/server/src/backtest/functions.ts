@@ -13,7 +13,7 @@ import {
   toText,
   type ScriptFunctionTable,
   type ScriptValue,
-} from '../../../../source/scripts/language.js';
+} from '../../../../server/scripts/language.js';
 import {
   mtsGetBBDeviation,
   mtsGetBBHeightAverage,
@@ -25,15 +25,15 @@ import {
   mtsGetBollingerBandsValues,
   mtsGetCorelation,
   mtsGetMovingAverageValue,
-} from '../../../../source/scripts/indicator.js';
-import { DEFAULT_NEW_WALL_MAX_GAP, findHeatmapWall, nearestLevelIndex, newWallVolume, sweptVolumeSinceWall, type HeatmapWall } from '../../../../source/scripts/heatmap.js';
-import type { Bar } from '../../../../source/models/public.js';
+} from '../../../../server/scripts/indicator.js';
+import { DEFAULT_NEW_WALL_MAX_GAP, findHeatmapWall, nearestLevelIndex, newWallVolume, sweptVolumeSinceWall, type HeatmapWall } from '../../../../server/scripts/heatmap.js';
+import type { Bar } from '../../../../server/models/public.js';
 import type { OrderSide, SimAccount } from './account.js';
 import { barMs, heatmapStartTs, netPositionsOf, olderHeatmap, snapshotOf, type SeriesBar } from './market.js';
 
 /**
- * Backtest versions of the script functions (source/scripts/discover.ts) and commands
- * (source/scripts/execute.ts). They take the same parameters and return the same kind of value, but read
+ * Backtest versions of the script functions (server/scripts/discover.ts) and commands
+ * (server/scripts/execute.ts). They take the same parameters and return the same kind of value, but read
  * the local 5m history and a simulated account instead of the exchange and Coinglass.
  *
  * A function added to the live tables has to be added here too; until then a script using it stops

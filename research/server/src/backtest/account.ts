@@ -1,5 +1,5 @@
 import type { Fill, Trade } from '../../../shared/backtest.js';
-import { ScriptError } from '../../../../source/scripts/language.js';
+import { ScriptError } from '../../../../server/scripts/language.js';
 import type { SeriesBar } from './market.js';
 
 export type OrderSide = 'BUY' | 'SELL';

@@ -18,7 +18,7 @@ import {
   toScriptError,
   type ScriptProgram,
   type ScriptVariables,
-} from '../../../../source/scripts/language.js';
+} from '../../../../server/scripts/language.js';
 import { config } from '../config.js';
 import { formatNaive } from '../data/time.js';
 import { SimAccount } from './account.js';

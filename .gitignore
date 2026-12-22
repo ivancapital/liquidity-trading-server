@@ -9,3 +9,6 @@ node_modules/
 
 # Local quote history
 /research/quotes/
+
+# Trading server logs
+/server/log/
